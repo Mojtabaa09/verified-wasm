@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "verified-wasm",
+  "kind": "construction",
+  "title": "Prove exec_i32_store against the frozen mem_store_bytes / encode_store_val rule (s2-mem-store-i32, 23 -> 24)",
+  "claim": "Proves Stage-2 socket s2-mem-store-i32 on top of the 23-socket incumbent (PR #66, memory limits and comparisons, on top of #64 canon-NaN and #51 bitops). Adds the total module crates/verified_wasm_core/src/memstore32.rt with exec_i32_store(mem: &mut [u8], base: u32, offset: u32, val: u32) -> Result<(), TrapCode>. Its ensures MatchesSpecMemStore32 mem.old base offset val mem.new result (specs/MemStore32.antt) is the frozen exec_instr i32.store rule: Ok holds exactly when VerifiedWasmSpec.Semantics.mem_store_bytes on the old memory bytes at (base # 32) with memarg {align = 2; offset} and payload encode_store_val MemWidth.w32 (WasmVal.v32 (val # 32)) returns Result.ok of the new memory bytes; Err e holds exactly when the model traps with Trap.OutOfBoundsMemory and e is TrapCode::OutOfBoundsMemory (Rattle also records that memory is unchanged on that path). interp.rt's mem_store routes MemStoreKind::I32Store through exec_i32_store, so every i32.store the interpreter executes uses the proved function. Checked by Rattle and AnTT with zero axioms or holes and no heap allocation.",
+  "novelty": "First implementation of s2-mem-store-i32. The proof carries each of the code's four slice writes through the byte view of memory (List.map over set) onto the model's write_bytes_at, and names the model's Bits.toBytes payload with the little-endian byte lemma from s3-x86-le-imm; the bound check is the model's ea + length payload <=b length check exactly.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/pull/66",
+      "relationship": "23-socket incumbent (memory limits, Section 5 decoding and integer comparisons, on top of #64 and #51) carried over verbatim; this record adds one socket on top."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/pull/42",
+      "relationship": "s3-x86-le-imm: source of the le32_bytes / Bits.toBytes lemma chain reused (copied) in proofs/MemStore32.antt."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/blob/main/spec/src/Semantics.antt",
+      "relationship": "Frozen semantics defining mem_store_bytes, write_bytes_at, encode_store_val and the exec_instr mem_store rule."
+    }
+  ],
+  "research_direction": "Stage 2 verified WebAssembly linear-memory sockets in Rattle + AnTT",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/verified-wasm/pull/66",
+        "title": "VerifiedWasm 23-socket incumbent (memory limits and comparisons)",
+        "authors": [
+          "VerifiedWasm contributors"
+        ],
+        "relationship": "Direct ancestor overlay extended by one socket.",
+        "priority_evidence": "Merged research artifact wasm-memory-limits-and-comparisons."
+      }
+    ],
+    "discovery_basis": "Read bricks/manifest.json on research: s2-mem-store-i32 OPEN_IMPL with no in-flight PR; checked open PRs of MuncleUscles/verified-wasm, none implements exec_i32_store. Companion of s2-mem-load-i32 (PR #52)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wasm-s2-mem-store-i32.json",
+    "reproduce": "Overlay the artifact files on the research checkout and run bazel build //crates/verified_wasm_core and python3 verifier/verify_submission.py --mode full. Contract: crates/verified_wasm_core/specs/MemStore32.antt. Code: src/memstore32.rt, call site in src/interp.rt (mem_store, MemStoreKind::I32Store). Proof: proofs/MemStore32.antt.",
+    "ratchet": "verified-wasm-bricks-180"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xE4077390fc54DE126a64F57aEFDcCDC36646893d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code"
+    },
+    "contributions": "exec_i32_store module, MemStore32 contract tied to the frozen store rule, AnTT proof, interpreter wiring and manifest transition. Written with an AI coding agent under the direction of the wallet owner."
+  },
+  "limitations": "Covers i32.store only; store8/16, i64.store and i64.store32 still use the previous code path and are separate sockets. Built on the 23-socket incumbent independently of the companion s2-mem-load-i32 PR (#52); whichever merges second will be rebased. Rattle and AnTT are research previews; host FFI remains trusted."
+}
