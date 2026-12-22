@@ -1,0 +1,65 @@
+{
+  "schema_version": 3,
+  "problem": "verified-wasm",
+  "kind": "construction",
+  "title": "Prove the interpreter's integer loads and stores against the frozen memory rules (five s2-mem load/store sockets, 41 -> 46)",
+  "claim": "Proves five Stage-2 linear-memory sockets together: s2-mem-load-i32, s2-mem-store-i32, s2-mem-load8-store8, s2-mem-load16-store16 and s2-mem-load64-store64. They are added to the live-best overlay of #112 (41 sockets), which is preserved in full, for 46 in total. Twelve total functions are proved: exec_i32_load, exec_i32_store (memload32.rt, memstore32.rt), exec_i32_load8_u, exec_i32_load8_s, exec_i32_store8 (memsub8.rt), exec_i32_load16_u, exec_i32_load16_s, exec_i32_store16 (memsub16.rt), exec_i64_load, exec_i64_load32_u, exec_i64_load32_s and exec_i64_store (memwide64.rt). For each load, Ok v holds only with bytes bs such that the frozen mem_load_bytes returns Result.ok bs at (base # 32) with the memarg offset and width, and decode_load_val at the instruction's ValType and MemWidth (w8_u, w8_s, w16_u, w16_s, w32, w32_u, w32_s, w64) gives the returned value, sign or zero extension included. For each store, Ok holds only when mem_store_bytes with payload encode_store_val returns exactly the new memory. Every Err is exactly the model's OutOfBoundsMemory trap. interp.rt's mem_load and mem_store now dispatch every integer load and store kind to these functions. Checked by Rattle and AnTT with no axioms or holes.",
+  "novelty": "First implementations of these five sockets. The loads share a lemma that lines indexed reads up with the model's drop/take window; sign extension is proved by reading the code's comparison and constant addition as the model's Bits.sext at 8 -> 32, 16 -> 32 and 32 -> 64 bits; the stores carry each slice write through the byte view of memory onto write_bytes_at. All functions compute their address with the proved sfi_effective_addr (s2-mem-ea-guard).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/pull/112",
+      "relationship": "Live-best 41-socket incumbent; base of this overlay."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/pull/42",
+      "relationship": "s3-x86-le-imm: its little-endian byte lemmas are imported by the store proofs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/blob/main/spec/src/Semantics.antt",
+      "relationship": "Frozen semantics of mem_load_bytes, decode_load_val, mem_store_bytes, write_bytes_at and encode_store_val."
+    }
+  ],
+  "research_direction": "Stage 2 verified WebAssembly linear-memory sockets in Rattle + AnTT",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/verified-wasm/pull/112",
+        "title": "VerifiedWasm 41-socket incumbent (s2 interpreter state relation)",
+        "authors": [
+          "VerifiedWasm contributors"
+        ],
+        "relationship": "Direct ancestor overlay, preserved in full and extended by this record.",
+        "priority_evidence": "Merged research artifact wasm-s2-interp-state-relation."
+      }
+    ],
+    "discovery_basis": "bricks/manifest.json on research lists all five sockets as OPEN_IMPL, and no credited record implements them. The open, unsubmitted PR #103 independently covers the 8, 16 and 64-bit sockets. This record supersedes this author's earlier, narrower submissions #52 and #59."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wasm-s2-mem-load-store-family.json",
+    "reproduce": "Run pnp check research/submissions/wasm-s2-mem-load-store-family.json. Overlay the artifact files on the research checkout and run bazel build //crates/verified_wasm_core and python3 verifier/verify_submission.py --mode full. Contracts: specs/MemLoad32, MemStore32, MemSub8, MemSub16, MemWide64. Proofs: the files of the same names in proofs/. Call sites: mem_load and mem_store in src/interp.rt.",
+    "ratchet": "verified-wasm-bricks-180"
+  },
+  "dependencies": [
+    {
+      "id": "pr-112-35b4900f3bdd-de037f2903b6",
+      "use": "Cumulative 41-socket live-best overlay, preserved in full.",
+      "importance": "Direct ancestor artifact; the socket count and the interpreter baseline come from it."
+    },
+    {
+      "id": "pr-42-2d69fd4a395a-8b3e9156e6a0",
+      "use": "MemStore32, MemSub8, MemSub16 and MemWide64 import le32_bytes, le32_is_toBytes, le64_bytes, le64_is_toBytes, bytes_of, first_byte and no_bytes from proofs/LeImmProofs.antt.",
+      "importance": "These lemmas identify the bytes the code writes with the model's Bits.toBytes payload in all store proofs."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xE4077390fc54DE126a64F57aEFDcCDC36646893d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code"
+    },
+    "contributions": "The five memory modules, their contracts and proofs, and the interpreter dispatch. Written with an AI coding agent under the direction of the wallet owner."
+  },
+  "limitations": "i64.load8, i64.load16, i64.store8, i64.store16 and i64.store32 reuse the proved i32 accessors plus a cast in interp.rt; that cast and the dispatch in mem_load/mem_store have no contract of their own. Float and v128 accesses, memory.size/grow and bulk memory are separate sockets. sfi_effective_addr gains a #[total] attribute; its body and contract are unchanged. Rattle and AnTT are research previews; host FFI remains trusted."
+}
