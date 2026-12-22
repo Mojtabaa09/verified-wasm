@@ -1,0 +1,120 @@
+{
+  "schema_version": 3,
+  "problem": "verified-wasm",
+  "kind": "construction",
+  "title": "Prove signed LEB128, block types, the data count section, i32.rem_s and i32.load (6 new sockets, 62 -> 68 on merged forks)",
+  "claim": "Proves six open sockets. DECODING: decode_s32_leb and decode_s64_leb (s1-leb128-s32, s1-leb128-s64, src/sleb.rt) return, for accept and reject, exactly the signed number, the cursor and the remaining bytes given by the frozen decode_uleb_bounded: k bytes hold n < 128^k, read as n or n - 128^k by its top bit, accepted only in the range of the type and in at most 5 or 10 bytes. decode_blocktype (s1-leb128-s33-blocktype, src/immediates.rt) returns the frozen BlockType: empty, one value type, or a non-negative 33-bit index. decode_datacount_section (s1-datacount-section, src/datacount.rt) returns the one u32 of Section 12 and accepts only a section that it fills exactly. The module decoder now accepts Section 12 and compares it with the number of data segments, and the validator rejects memory.init and data.drop without a data count above their segment index. ARITHMETIC: exec_i32_rem_s (s2-i32-rem-s, src/rems32.rt) equals eval_i32_binop I32BinOp.rem_s for all words, zero divisor and MIN % -1 included. MEMORY: exec_i32_load (s2-mem-load-i32, src/memload32.rt) equals mem_load_bytes and decode_load_val, with the exact OutOfBoundsMemory trap. The live decoder, validator and interpreter call all of them. The base overlay is the three-way merge of the credited forks #134 (56 sockets, the live best) and #103 (48), 62 in all. So of the +12 over the live best, six sockets are proved here and six are #103's credited x86 encoders, carried over unchanged. Checked by Rattle and AnTT with no axioms or holes.",
+  "novelty": "First credited implementations of these six sockets. The frozen specification has no signed LEB128 decoder; the contract derives it from the frozen unsigned one, and one recursion serves the 32, 33 and 64-bit widths. Its induction step shows that putting one more group of seven bits in front commutes with the signed reading. The remainder proof connects Rattle's integer remainder with the credited SignedRemainder lemma.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/pull/134",
+      "relationship": "Live-best 56-socket incumbent and base of this overlay. Its ten new sockets are kept with its own code, proofs and authorship."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/pull/103",
+      "relationship": "Credited sibling fork whose six x86 encoder sockets are merged in unchanged."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/pull/136",
+      "relationship": "This author's earlier submission, rejected because #134 reached 56 sockets first. Five of the six sockets were in it; its memory and memarg sockets that #134 now covers are dropped here. i32.load was also in this author's #52."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/pull/130",
+      "relationship": "Open, unreviewed. It claims s1-datacount-section among others, as do #81 and the uncredited #62. Nothing is imported from them."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/pull/27",
+      "relationship": "Earlier submission by pao2c1 for s2-i32-rem-s, not credited. The function has the same name because the manifest fixes it; the proof here was written independently and nothing is imported from #27."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/blob/main/spec/src/Validation.antt",
+      "relationship": "Frozen decode_uleb_bounded, on which the decoding contracts are stated."
+    },
+    {
+      "reference": "https://www.w3.org/TR/wasm-core-2/#integers",
+      "relationship": "W3C grammar of signed LEB128 integers."
+    }
+  ],
+  "research_direction": "Stage 1 decoding and Stage 2 integer sockets in Rattle + AnTT",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/verified-wasm/pull/134",
+        "title": "Verify bounded Wasm operands, memory effects and x86 relative branches (56-socket incumbent)",
+        "authors": [
+          "VerifiedWasm contributors"
+        ],
+        "relationship": "Direct ancestor overlay, preserved in full and extended by this record.",
+        "priority_evidence": "Merged research artifact wasm-memory-operands-and-linked-x86-branches."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/verified-wasm/pull/103",
+        "title": "Six x86-64 encoders of the VerifiedWasm JIT",
+        "authors": [
+          "VerifiedWasm contributors"
+        ],
+        "relationship": "Second credited fork, merged into the overlay without changing its proofs.",
+        "priority_evidence": "Merged research artifact wasm-x86-encoder-family."
+      }
+    ],
+    "discovery_basis": "bricks/manifest.json lists all six sockets as OPEN_IMPL in every credited artifact. A scan of every pull request artifact on 2026-12-22 found these others that claim any of them: this author's #136 (five of them) and #52 (s2-mem-load-i32); #27 (s2-i32-rem-s) and #62 (s1-datacount-section), whose evidence status is invalid; and the open, unreviewed #130 and #81 (s1-datacount-section)."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wasm-number-sections-signed-leb-memory.json",
+    "reproduce": "Run pnp check research/submissions/wasm-number-sections-signed-leb-memory.json. Overlay the artifact files on the research checkout and run bazel build //crates/verified_wasm_core and python3 verifier/verify_submission.py --mode full. Contracts: specs/SlebWord, Sleb, Immediates, DataCount, SpecResult, MemLoad32. Proofs: proofs/Sleb, Immediates, RemS32, MemLoad32. Call sites: src/decoder.rt, src/validator.rt, src/interp.rt.",
+    "ratchet": "verified-wasm-bricks-180"
+  },
+  "dependencies": [
+    {
+      "id": "pr-134-64b660d52cc8-72843388555d",
+      "use": "Its complete overlay is preserved: ten decoder, memory and branch modules with their contracts, proofs, call sites and manifest entries.",
+      "importance": "Live-best direct ancestor. Without its ten new sockets the overlay would have 58."
+    },
+    {
+      "id": "pr-103-6b5a80a777c2-7ae504224ea6",
+      "use": "Its encoder module, contracts, proofs, JIT call sites, lemma modules and six manifest entries are merged into the overlay.",
+      "importance": "Six of the 68 sockets are its work; without it the overlay would have 62."
+    },
+    {
+      "id": "pr-110-8d93f0576b7b-f1609333d2af",
+      "use": "Cumulative 42-socket overlay under #134 and #103, preserved in full.",
+      "importance": "The interpreter baseline and 42 of the sockets come from it."
+    },
+    {
+      "id": "pr-112-35b4900f3bdd-de037f2903b6",
+      "use": "Its interpreter state modules, proofs and four manifest entries (s2-locals-frame, s2-parametric-ops, s2-globals-store, s2-mem-size-grow) are in the overlay through #134.",
+      "importance": "Four of the 68 sockets are this submission's work."
+    },
+    {
+      "id": "pr-66-aebfc0a05544-e7b4ae8e1a38",
+      "use": "decode_datacount_section calls its proved uleb_prefix, and proofs/Sleb.antt imports bytes_of, prefix_result and tuple_view from its Prefix.antt.",
+      "importance": "It supplies the unsigned prefix decoder and the form of contract that the signed one follows."
+    },
+    {
+      "id": "pr-8-2ceca27efe4d-c500f3fe97ae",
+      "use": "proofs/Sleb.antt imports last_byte, next_byte, no_room, no_bytes, no_fuel, bytes_next and fewer from StartSection.antt.",
+      "importance": "These lemmas unfold one step of the frozen decode_uleb_bounded on a slice of the input."
+    },
+    {
+      "id": "pr-20-8f21f0442c2b-ac24ad9ae6ab",
+      "use": "proofs/RemS32.antt imports signed_is, unsigned_is, matches_ok and matches_trap from I32DivS.antt.",
+      "importance": "They relate machine words to integers and build the MatchesSpecResult contract."
+    },
+    {
+      "id": "pr-21-39142d65476e-de64eea3deb9",
+      "use": "proofs/RemS32.antt imports remainder, trunc_rem_pos and trunc_rem_neg from lemmas/src/SignedRemainder.antt, first merged with this artifact.",
+      "importance": "The lemma reads the frozen wasm_srem as truncated integer remainder, the core of the rem_s proof."
+    }
+  ],
+  "attribution": {
+    "wallet": "0xE4077390fc54DE126a64F57aEFDcCDC36646893d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code"
+    },
+    "contributions": "The six decoding, remainder and load modules, their contracts and proofs, their call sites, and the merge of the two credited forks. Written with an AI coding agent under the direction of the wallet owner."
+  },
+  "limitations": "The signed contracts are stated through the frozen unsigned decoder because the frozen specification defines no signed one. decode_blocktype rejects reference types as block types. The comparison of the data count with the data segments and with the segment index of memory.init and data.drop, the error codes for rejected bytes, the configuration gate on float block types and the resolution of a type index are outside the contracts. Unsigned 64-bit LEB128, float and v128 accesses, passive data segments and bulk memory are not covered. sfi_effective_addr gains a #[total] attribute; its body and contract are unchanged. In the JIT, #103's LZCNT emitter replaces the branch that #134 had rewritten with its jump helper. Rattle and AnTT are research previews; host FFI remains trusted."
+}
