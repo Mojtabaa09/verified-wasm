@@ -1,0 +1,50 @@
+{
+  "schema_version": 3,
+  "problem": "verified-wasm",
+  "kind": "construction",
+  "title": "Prove push_call_frame against the frozen MAX_CALL_DEPTH call rule (s2-call-frame-stack, 14 -> 15)",
+  "claim": "Proves Stage-2 socket s2-call-frame-stack on top of the 14-socket s3-x86-le-imm incumbent (PR #42). Adds the total module crates/verified_wasm_core/src/callframe.rt with push_call_frame(depth: usize) -> Result<usize, TrapCode>, whose ensures `MatchesPushCallFrame depth result` (specs/CallFrame.antt) is anchored to the frozen VerifiedWasmSpec.Semantics call rule: the result is Ok v exactly when cond (MAX_CALL_DEPTH <=b depth) (Result.trap Trap.CallStackExhausted) (Result.ok (suc depth)) is Result.ok v, and Err e exactly when that rule traps with Trap.CallStackExhausted and e is TrapCode::CallStackExhausted. This is the manifest contract (depth >= 64 -> Err CallStackExhausted, depth < 64 -> Ok (depth + 1)) with MAX_CALL_DEPTH = 64 taken from the frozen spec. interp.rt's WasmOp::Call arm now decides the call-depth trap through push_call_frame(frames.len() - 1), matching the spec's call_depth (root frame = depth 0). Checked by Rattle with zero axioms or holes; no heap allocation.",
+  "novelty": "First implementation of s2-call-frame-stack. The contract is stated against the frozen exec_instr call guard (MAX_CALL_DEPTH <=b call_depth) rather than a local constant, so the bound 64 and the trap kind are both tied to VerifiedWasmSpec.Semantics.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/pull/42",
+      "relationship": "14-socket incumbent (s3-x86-le-imm, on top of s2-i32-rem-u) carried over verbatim; this record adds one socket on top."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-wasm/blob/main/spec/src/Semantics.antt",
+      "relationship": "Frozen semantics defining MAX_CALL_DEPTH = 64 and the call rule that fails with Trap.CallStackExhausted once MAX_CALL_DEPTH <=b call_depth."
+    }
+  ],
+  "research_direction": "Stage 2 verified WebAssembly interpreter control sockets in Rattle + AnTT",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/verified-wasm/pull/42",
+        "title": "VerifiedWasm 14-socket incumbent (s3-x86-le-imm)",
+        "authors": [
+          "VerifiedWasm contributors"
+        ],
+        "relationship": "Direct ancestor overlay extended by one socket.",
+        "priority_evidence": "Merged research artifact wasm-x86-le-imm."
+      }
+    ],
+    "discovery_basis": "Read bricks/manifest.json on research: s2-call-frame-stack OPEN_IMPL with empty inFlightPRs; checked open PRs of MuncleUscles/verified-wasm, none implements push_call_frame."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/wasm-s2-call-frame-stack.json",
+    "reproduce": "Overlay the artifact files on the research checkout and run bazel build //crates/verified_wasm_core and python3 verifier/verify_submission.py --mode full --target-brick s2-call-frame-stack. Contract: crates/verified_wasm_core/specs/CallFrame.antt. Code: push_call_frame in src/callframe.rt, call site in src/interp.rt (WasmOp::Call).",
+    "ratchet": "verified-wasm-bricks-180"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xE4077390fc54DE126a64F57aEFDcCDC36646893d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code"
+    },
+    "contributions": "push_call_frame module, CallFrame contract anchored to the frozen call rule, interpreter wiring and manifest transition. Written with an AI coding agent under the direction of the wallet owner."
+  },
+  "limitations": "Proves the call-depth guard only; frame contents (locals, operand stack) are not covered by this socket. The interpreter wiring reproduces the previous frames.len() > 64 behaviour exactly. Rattle and AnTT are research previews; host FFI remains trusted."
+}
